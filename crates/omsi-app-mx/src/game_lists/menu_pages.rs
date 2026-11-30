@@ -74,6 +74,7 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
         switch_row(app, "ssao", "Ambient occlusion", later).filter(|_| shown("ssao")),
         pick("shadow_casters", "Shadows cast by", later).filter(|_| shown("shadow_casters")),
         switch_row(app, "detail_textures", "Detail texturing up close", "The ground and large walls get fine grain when close").filter(|_| shown("detail_textures")),
+        slider_row(app, "brightness", "Brightness", "All graphics modes: how bright the world's light is, whatever the map and the weather; 100 % keeps the original look", &|v| format!("{:.0} %", v * 100.0)),
         slider_row(app, "night_brightness", "Night brightness", "Enhanced graphics: how much brighter the night is shown", &|v| if v < 0.01 { "Off".to_string() } else { format!("+{v:.2}") }).filter(|_| shown("night_brightness")),
         slider_row(app, "led_glow", "LED glow", "How strongly the dots of LED destination displays glow", &|v| format!("{}/15", v as i64)).filter(|_| shown("led_glow")),
         slider_row(app, "led_mips", "LED mip strength", "Lower: sharper LED dots that shimmer from a distance; higher: calmer, softer dots", &|v| format!("{v:.2}")).filter(|_| shown("led_mips")),
@@ -144,7 +145,9 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
         switch_row(app, "ambient", "Ambience", "The place, the weather, the birds of the season and the town's life, from real recordings"),
         slider_row(app, "vol_ambient", "Ambience volume", "How loud the ambience is", &pct),
         slider_row(app, "vol_scenery", "Surroundings", "How loud the sounds of the scenery are", &pct),
+        slider_row(app, "vol_traction", "Traction", "How loud the motor of the bus you drive is (trams and trolleybuses too)", &pct),
         switch_row(app, "doppler", "Doppler effect", "Approaching sounds higher, receding ones lower"),
+        switch_row(app, "audio_surround", "5.1 sound (five speakers)", "On a 5.1 system each sound comes from the speakers where it is: a door from the side it opens on, the engine from behind the cab. Two speakers only: off"),
         pick("pax_voices", "Passenger voices", "What passengers say"),
         switch_row(app, "voice_enabled", "Voice chat in multiplayer", "Hold the nearby (V) or radio (B) key to talk. The microphone is used only while a key is held; nothing is recorded"),
         switch_row(app, "voice_all_off", "Everybody else's voice chat off", "Single players are muted in the player list"),
@@ -268,6 +271,7 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
         pick("language", "Language", "The language of the game's interface"),
         pick("ui_theme", "Interface theme", "The colours used by the game's interface, map and pause menu"),
         pick("units", "Units", "Speeds, distances and temperatures in the game's own texts"),
+        pick("time_format", "Time format", ""),
         pick("ui_theme_pack", "Theme pack", "The look of the menus, the panels and the loading screen: openOMSI's own, or one a mod or plugin brings"),
         switch_row(app, "machine_translation", "Translate the remaining texts automatically (offline, downloads 620 MB once)", "Translates texts nobody has translated, on this machine"),
         slider_row(app, "ui_scale", "Game interface size", "The size of the texts, the menu, the timetable and the navigator", &pct),
@@ -857,13 +861,6 @@ pub(super) fn world_pages(app: &App) -> Vec<Page> {
                     format!("{} m", v as i64)
                 }
             },
-        ));
-        weather.extend(slider_row(
-            app,
-            "brightness",
-            "Brightness",
-            "Brightness of the custom weather lighting.",
-            &|v| format!("{:.0} %", v * 100.0),
         ));
         let kind = app
             .session
