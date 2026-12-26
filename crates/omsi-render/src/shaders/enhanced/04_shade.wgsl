@@ -165,9 +165,11 @@ fn shade_enhanced(in: FsIn, puddle_weight: ptr<function, vec2<f32>>, night_glow:
         }
         if (dist < 30.0 && (is_mirror || in.params2.w < -500.0)) {
             let dn = safe_normal(in.normal);
-            let wet_v = clamp(camera.shadow.w * 1.3, 0.0, 1.0) * weather_outside_n(in.world, dn, false, in.params2.w)
-                * saloon_open(in.world, dn, in.params2.w)
+            var wet_v = clamp(camera.shadow.w * 1.3, 0.0, 1.0) * weather_outside_n(in.world, dn, false, in.params2.w)
                 * (1.0 - clamp(enh.weather.y, 0.0, 1.0));
+            if (wet_v > 0.01) {
+                wet_v *= saloon_open(in.world, dn, in.params2.w);
+            }
             if (wet_v > 0.01) {
                 drops = vehicle_drops(in.world, in.local, dn, wet_v, camera.post.y, drop_dw, drop_dl);
             }
@@ -215,7 +217,9 @@ fn shade_enhanced(in: FsIn, puddle_weight: ptr<function, vec2<f32>>, night_glow:
     // where the rain reaches: out in the weather (no roof mask: no texture unit left for one,
     // see `camera_layout_entries`), nor aboard the player's bus
     var rain_reach = outside;
-    if (!DRY && WET) {
+    // (a vehicle's parts out in the rain alone: asked for every wet pixel of the street it cost
+    // a small graphics chip 2 % of its frames)
+    if (!DRY && WET && in.params2.w < -500.0 && outside > 0.0) {
         rain_reach *= saloon_open(in.world, base_normal, in.params2.w);
     }
     // the normal as the content gives it: never turned towards the viewer (Direct3D does

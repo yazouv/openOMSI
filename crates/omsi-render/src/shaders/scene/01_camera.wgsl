@@ -18,7 +18,7 @@ struct Camera {
     post: vec4<f32>,         // x enhanced, y time, zw sun ndc
     inside_a: vec4<f32>,     // player vehicle box: origin xyz, sin(heading)
     inside_b: vec4<f32>,     // cos(heading), half extents xyz
-    inside_c: vec4<f32>,     // box centre offset xyz, w = 1 when there is a box, 2 with the eye in it, and a quarter more where its outer skin is out of sight (`saloon_open`)
+    inside_c: vec4<f32>,     // box centre offset xyz, w = 1 when there is a box, 2 with the eye in it, and some eighths more seen from aboard (`saloon_open`)
     flags: vec4<f32>,        // x detail texturing, y enhanced graphics, z never set (see fs_main's end), w close cascade half range
     light_view_proj_close: mat4x4<f32>,
     wind: vec4<f32>,         // the player's vehicle's velocity (m/s, world): the airstream on its glass
@@ -262,8 +262,9 @@ fn rear_screen(world: vec3<f32>, n: vec3<f32>) -> bool {
 // The same box and the same skin as there.
 // And seen from aboard, all of a section: a window post, a door frame or a handrail near the
 // wall turns a side out through the box as the skin does, and a roof hatch's frame stands
-// above it - they were covered in drops. The skin itself is out of sight from in there (the
-// quarter in `inside_c.w` and `inside2_c.w`); only the outside mirrors stay in the rain.
+// above it - they were covered in drops. The skin itself is out of sight from in there, but for
+// the side of a bent bus's other section (the eighths in `inside_c.w` and `inside2_c.w`, see
+// `skin_out_of_sight`); only that and the outside mirrors stay in the rain.
 // (asked for by the rain only, and without branches or short-circuits: see `inside2_a`)
 fn saloon_open(world: vec3<f32>, n: vec3<f32>, surface: f32) -> f32 {
     let q = fn_box_local(world);
@@ -280,9 +281,14 @@ fn saloon_open(world: vec3<f32>, n: vec3<f32>, surface: f32) -> f32 {
     let saloon = vec4<bool>(camera.inside2_c.w > 0.5, above.y, all(within), !any(skin));
     // (how far a lining, and a hatch's frame, may stand out of the box)
     let reach = vec3<f32>(0.1, 0.1, 0.5);
-    let aboard = fract(vec2<f32>(camera.inside_c.w, camera.inside2_c.w)) > vec2<f32>(0.1);
+    let eighths = fract(vec2<f32>(camera.inside_c.w, camera.inside2_c.w)) * 8.0;
+    let aboard = eighths > vec2<f32>(0.5);
+    // (the side in sight: 1 the right one, -1 the left one, 0 none)
+    let sight = step(vec2<f32>(1.5), eighths) - 2.0 * step(vec2<f32>(2.5), eighths);
+    let across = vec2<f32>(n.x * camera.inside_b.x - n.y * camera.inside_a.w, m.x);
+    let shown = (sight * vec2<f32>(q.x, p.x) > vec2<f32>(camera.inside_b.y, h.x) - vec2<f32>(0.35)) & (sight * across > vec2<f32>(0.5));
     let lined = vec2<bool>(all(vec3<f32>(abs(q.xy), q.z) < camera.inside_b.yzw + reach), all(p * side < h + reach));
     let mirror = abs(material.params.y - 0.725) < 0.225;
-    let dry = all(saloon) | (any(aboard & lined & above) & !mirror);
+    let dry = all(saloon) | (any(aboard & lined & above & !shown) & !mirror);
     return select(1.0, 0.0, part & dry);
 }

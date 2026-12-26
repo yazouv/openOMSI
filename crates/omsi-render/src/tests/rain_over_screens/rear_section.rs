@@ -171,6 +171,47 @@ fn rain_leaves_what_faces_out_dry_when_seen_from_aboard() {
     }
 }
 
+/// Round a bend the driver sees one side of the rear section: the rain stays on that side alone.
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn a_bent_buss_rear_section_is_wet_only_on_the_side_in_sight() {
+    // the wall as a face turned out through a side of the rear section, that section's place
+    // and heading, and how many pixels the rain changes seen from aboard and from the street
+    let wetted = |enhanced: bool, normal: Vec3, x: f64, y: f64, heading: f64| {
+        let mut view = wall_ahead(normal);
+        view.2.fov_deg = 5.0;
+        [0.0, -40.0].map(|front: f64| {
+            wetted_pixels(&mut view, || Lighting {
+                enhanced,
+                inside: Some((
+                    DVec3::new(0.0, front, 0.0),
+                    0.0,
+                    [2.5, 3.0, 3.0, 0.0, 0.0, 0.0],
+                )),
+                puddle_parts: vec![(
+                    DVec3::new(x, y, 0.0),
+                    heading,
+                    [2.2, 8.0, 3.0, 0.0, 0.0, 0.0],
+                )],
+                ..Default::default()
+            })
+        })
+    };
+    for enhanced in [false, true] {
+        // (the eye is past the right side, the wall stands in the left one)
+        let [aboard, street] = wetted(enhanced, -Vec3::X, 1.149, 4.0, 34.2);
+        assert!(street > 100, "enhanced {enhanced}: dry skin: {street}");
+        assert_eq!(aboard, 0, "enhanced {enhanced}: rain on the side away");
+        // (past the right side, looking along it)
+        let [aboard, street] = wetted(enhanced, Vec3::X, -1.15, 4.0, 0.0);
+        assert!(street > 100, "enhanced {enhanced}: dry skin: {street}");
+        assert!(
+            aboard > 100,
+            "enhanced {enhanced}: the side in sight is dry"
+        );
+    }
+}
+
 /// The skin is out of sight from aboard alone (`skin_out_of_sight`).
 #[test]
 fn the_skin_is_out_of_sight_from_aboard_alone() {
@@ -190,11 +231,14 @@ fn the_skin_is_out_of_sight_from_aboard_alone() {
     let seen = |x: f64, y: f64, z: f64, heading: f64| {
         crate::passes::skin_out_of_sight(DVec3::new(x, y, z), &bus(heading))
     };
-    assert_eq!(seen(99.0, 54.0, 2.0, 0.0), [0.25; 2], "the driver");
-    assert_eq!(seen(100.0, 38.0, 2.0, 0.0), [0.25; 2], "the rear seats");
+    assert_eq!(seen(99.0, 54.0, 2.0, 0.0), [0.125; 2], "the driver");
+    assert_eq!(seen(100.0, 38.0, 2.0, 0.0), [0.125; 2], "the rear seats");
+    // (its camera stands inside a box wider than the body)
+    assert_eq!(seen(98.8, 54.0, 2.0, 0.0), [0.0; 2], "an outside mirror");
     assert_eq!(seen(103.0, 54.0, 2.0, 0.0), [0.0; 2], "beside the bus");
     assert_eq!(seen(100.0, 60.0, 2.0, 0.0), [0.0; 2], "ahead of the bus");
     assert_eq!(seen(100.0, 50.0, 6.0, 0.0), [0.0; 2], "above the bus");
     // (round a bend the rear section shows its side through the front one's windows)
-    assert_eq!(seen(99.0, 54.0, 2.0, 60.0), [0.25, 0.0], "bent");
+    assert_eq!(seen(99.0, 54.0, 2.0, 60.0), [0.125, 0.375], "bent");
+    assert_eq!(seen(99.0, 54.0, 2.0, -60.0), [0.125, 0.25], "bent back");
 }

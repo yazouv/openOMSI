@@ -822,7 +822,7 @@ fn pane_rain(world: vec3<f32>, local: vec3<f32>, n: vec3<f32>) -> GlassWater {
     if (DRY || !WET || !WEATHER_GLASS || wet <= 0.01) {
         return GlassWater(vec3<f32>(0.0, 0.0, 1.0), 0.0, vec3<f32>(0.0, 0.0, 1.0), 0.0, 0.0, 0.0, 0.0);
     }
-    let own = near_player_vehicle(world) > 0.5 || rear_screen(world, n);
+    let own = (near_player_vehicle(world) > 0.5) | rear_screen(world, n);
     let far = distance(world, camera.cam_pos.xyz) > 80.0;
     let w = select(wet, 0.0, own || far);
     return glass_water(world, local, n, w, camera.post.y, false, false);
