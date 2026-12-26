@@ -617,6 +617,9 @@ promoted to stable releases (see [docs/VERSIONING.md](docs/VERSIONING.md)); the 
 
 ### Fixes
 
+- **Buses without a depot file no longer get the test track's**: on every other map too, such a bus in
+  the traffic showed *Service trip*, the sign of *openOMSI Test Track*, and your own started with that
+  depot. Now only a map that names the depot gives it to a bus by itself; it stays in the list to choose.
 - **HTML displays no longer fill the memory**: a display or a tablet that writes its page anew at
   each update kept every element it ever made, for as long as the bus was there. This holds for
   elements the page's script made or looked up as well. With the built-in HTML engine it also kept
