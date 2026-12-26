@@ -294,12 +294,20 @@ impl ScheduleSim {
 /// `AI_target_index` and no `ai_scheduled_settarget` trigger, and a mod bus that switches
 /// its destination picture on in that trigger (the HK roller blinds, the LED matrices)
 /// drove with a blank display instead of its destination.
+///
+/// openOMSI's own depot (the test track's, in the shared `HOFs` folder of every installation)
+/// is only for a map that names it: as the first of a bus without a depot of its own, it put
+/// the test track's service trip on that bus on every other map.
 pub fn pool_depot(dir: &Path, map_depots: &[&str]) -> Option<omsi_vehicle::Hof> {
     omsi_vehicle::hof::depot_like(dir, map_depots).or_else(|| {
         let files = omsi_vehicle::hof::depot_files(dir);
         // (the first file that loads: one unreadable depot must not leave the bus without
         // the displays and the stops of the rest)
-        files.iter().find_map(|p| omsi_vehicle::Hof::load(p).ok())
+        let own = omsi_cfg::builtin::content_root();
+        files
+            .iter()
+            .filter(|p| !own.as_ref().is_some_and(|root| p.starts_with(root)))
+            .find_map(|p| omsi_vehicle::Hof::load(p).ok())
     })
 }
 
