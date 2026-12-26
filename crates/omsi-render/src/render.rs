@@ -1098,6 +1098,7 @@ impl Renderer {
             }
         }
         if f.rt_frame {
+            self.encode_rt_whole_depth(depth, scene, &f, &plan, &mut timers);
             self.encode_ray_tracing(depth, scene, timers.set.as_ref(), &mut timers.timed);
         }
         self.encode_sky_cube(depth, scene, &f, probe_redraw, &mut timers);
@@ -1150,7 +1151,7 @@ impl Renderer {
         if f.enhanced {
             self.encode_post(&mut enc.picture, scene, &f, puddles_on, &mut timers);
         }
-        self.encode_upscale(&mut enc.picture, scene, &f, &mut timers);
+        self.encode_upscale(&mut enc.picture, scene, &f, &plan, &mut timers);
         clock.stage(self, "encode", "mirror.encode");
         self.finish_and_submit(
             enc,
